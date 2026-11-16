@@ -238,7 +238,6 @@ overlayCanva.addEventListener('mousedown', e => {
 
 overlayCanva.addEventListener('mousemove', e => {
   const { x, y } = getPos(e);
-  document.getElementById('stat-pos').textContent = `X: ${Math.round(x)}  Y: ${Math.round(y)}`;
 
   if (dragCrop.active) {
     const dx   = x - dragCrop.startX;
@@ -344,11 +343,9 @@ function setupUpload(zoneId, inputId, thumbId, key, onLoad) {
   }
 }
 
-setupUpload('zone-token', 'tokenImage', 'thumb-token', 'tokenImg', img => {
+setupUpload('zone-token', 'tokenImage', 'thumb-token', 'tokenImg', () => {
   document.getElementById('drop-hint').classList.add('hidden');
   state.imgX = 0; state.imgY = 0; state.imgScale = 1.0;
-  document.getElementById('stat-info').textContent =
-    `Imagem: ${img.naturalWidth}×${img.naturalHeight}`;
 });
 
 setupUpload('zone-frame', 'frameImage', 'thumb-frame', 'frameImg', () => {});
@@ -364,8 +361,6 @@ document.getElementById('workspace').addEventListener('drop', e => {
     state.tokenImg = img;
     state.imgX = 0; state.imgY = 0; state.imgScale = 1.0;
     document.getElementById('drop-hint').classList.add('hidden');
-    document.getElementById('stat-info').textContent =
-      `Imagem: ${img.naturalWidth}×${img.naturalHeight}`;
     redraw();
   };
   img.src = url;
@@ -410,7 +405,6 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   ['zone-token','zone-frame'].forEach(id =>
     document.getElementById(id).classList.remove('has-image'));
   document.getElementById('drop-hint').classList.remove('hidden');
-  document.getElementById('stat-info').textContent = 'Sem imagem';
   ctx.clearRect(0, 0, WS, WS);
   octx.clearRect(0, 0, WS, WS);
   [{ id:'preview',size:160},{id:'prev-64',size:64},{id:'prev-32',size:32}]

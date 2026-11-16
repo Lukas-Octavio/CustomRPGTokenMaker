@@ -335,17 +335,6 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 
 .divider { height: 1px; background: var(--border); width: 100%; }
 
-#status-bar {
-  background: var(--bg-panel);
-  border-top: 1px solid var(--border);
-  padding: 4px 14px;
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--text-dim);
-  display: flex; gap: 16px; flex-shrink: 0;
-}
-#status-bar span { color: var(--text-sec); }
-
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
