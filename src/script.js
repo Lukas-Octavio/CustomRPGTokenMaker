@@ -13,6 +13,8 @@ overlayCanva.height= WS;
 const state = {
   tokenImg:   null,
   frameImg:   null,
+  frameColor: null,
+  frameHueImg: null,
   clipShape:  'circle',
   exportSize: 256,
 
@@ -62,6 +64,84 @@ function hexToRgba(hex, a) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
+function buildFrameTint() {
+  state.frameTinted = null;
+  if (!state.frameImg || !state.frameColor) return;
+  const c = document.createElement('canvas');
+  c.width  = state.frameImg.naturalWidth;
+  c.height = state.frameImg.naturalHeight;
+  const tctx = c.getContext('2d');
+  tctx.drawImage(state.frameImg, 0, 0);
+  tctx.globalCompositeOperation = 'source-in';
+  tctx.fillStyle = state.frameColor;
+  tctx.fillRect(0, 0, c.width, c.height);
+  state.frameTinted = c;
+}
+
+function frameSource() {
+  return state.frameTinted || state.frameImg;
+}
+
+function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b);
+  const l = (max + min) / 2;
+  if (max === min) return [0, 0, l];               // cinza: sem hue
+  const d = max - min;
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  let h;
+  if (max === r)      h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+  else if (max === g) h = ((b - r) / d + 2) / 6;
+  else                h = ((r - g) / d + 4) / 6;
+  return [h, s, l];
+}
+
+function hslToRgb(h, s, l) {
+  if (s === 0) { const v = l * 255; return [v, v, v]; }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  const f = t => {
+    if (t < 0) t += 1;
+    if (t > 1) t -= 1;
+    if (t < 1/6) return p + (q - p) * 6 * t;
+    if (t < 1/2) return q;
+    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+    return p;
+  };
+  return [f(h + 1/3) * 255, f(h) * 255, f(h - 1/3) * 255];
+}
+
+function buildFrameHue() {
+  state.frameHueImg = null;
+  if (!state.frameImg || !state.frameColor) return;
+
+  const n = parseInt(state.frameColor.slice(1), 16);
+  const [targetH] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
+
+  const w = state.frameImg.naturalWidth;
+  const h = state.frameImg.naturalHeight;
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const hctx = c.getContext('2d', { willReadFrequently: true });
+  hctx.drawImage(state.frameImg, 0, 0);
+  const data = hctx.getImageData(0, 0, w, h);
+  const d = data.data;
+
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] === 0) continue;
+    const [, s, l] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
+    if (s === 0) continue;                          // cinza mantém cinza
+    const [r, g, b] = hslToRgb(targetH, s, l);
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+  }
+  hctx.putImageData(data, 0, 0);
+  state.frameHueImg = c;
+}
+
+function frameSource() {
+  return state.frameHueImg || state.frameImg;
+}
+
 function renderToken(c, outSize) {
   c.clearRect(0, 0, outSize, outSize);
 
@@ -98,7 +178,7 @@ function renderToken(c, outSize) {
   if (state.frameImg) {
     const frameR_out = state.frameRadius * (WS / 2) * scale;
     const fsz = frameR_out * 2;
-    c.drawImage(state.frameImg, ocx - frameR_out, ocy - frameR_out, fsz, fsz);
+    c.drawImage(frameSource(), ocx - frameR_out, ocy - frameR_out, fsz, fsz);
   }
 }
 
@@ -141,7 +221,7 @@ function redraw() {
   if (state.frameImg) {
     const frameR = state.frameRadius * WS / 2;
     const fsz = frameR * 2;
-    ctx.drawImage(state.frameImg, ccx - frameR, ccy - frameR, fsz, fsz);
+    ctx.drawImage(frameSource(), ccx - frameR, ccy - frameR, fsz, fsz);
   }
 
   updatePreviews();
@@ -308,6 +388,21 @@ document.getElementById('ctrl-bg-opacity').addEventListener('input', function() 
   redraw();
 });
 
+function setFrameColor(color) {
+  state.frameColor = color;
+  document.getElementById('btn-frame-original')
+    .classList.toggle('active', !color);
+  buildFrameHue();
+  redraw();
+}
+
+document.getElementById('ctrl-frame-color').addEventListener('input', function() {
+  document.getElementById('preview-frame-color').style.background = this.value;
+  setFrameColor(this.value);
+});
+
+document.getElementById('btn-frame-original').addEventListener('click', () => setFrameColor(null));
+
 document.querySelectorAll('[data-size]').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('[data-size]').forEach(b => b.classList.remove('active'));
@@ -348,7 +443,7 @@ setupUpload('zone-token', 'tokenImage', 'thumb-token', 'tokenImg', () => {
   state.imgX = 0; state.imgY = 0; state.imgScale = 1.0;
 });
 
-setupUpload('zone-frame', 'frameImage', 'thumb-frame', 'frameImg', () => {});
+setupUpload('zone-frame', 'frameImage', 'thumb-frame', 'frameImg', () => buildFrameHue());
 
 document.getElementById('workspace').addEventListener('dragover', e => e.preventDefault());
 document.getElementById('workspace').addEventListener('drop', e => {
@@ -398,10 +493,16 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state.imgScale  = 1.0;
   state.cropRadius = 0.42;
   state.frameRadius = 1.0;
+    state.frameColor = null;
+  state.frameHueImg = null;
   document.getElementById('ctrl-crop-size').value = 42;
   document.getElementById('val-crop-size').textContent = '42%';
   document.getElementById('ctrl-frame-size').value = 100;
   document.getElementById('val-frame-size').textContent = '100%';
+  document.getElementById('btn-frame-original').classList.add('active');
+  const fcInput = document.getElementById('ctrl-frame-color');
+  fcInput.value = '#d4af37';
+  document.getElementById('preview-frame-color').style.background = '#d4af37';
   ['zone-token','zone-frame'].forEach(id =>
     document.getElementById(id).classList.remove('has-image'));
   document.getElementById('drop-hint').classList.remove('hidden');
