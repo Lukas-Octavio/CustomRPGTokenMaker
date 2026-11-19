@@ -13,8 +13,8 @@ overlayCanva.height= WS;
 const state = {
   tokenImg:   null,
   frameImg:   null,
-  frameColor: null,
-  frameHueImg: null,
+  frameColor: null,   // null = cores originais do PNG
+  frameHueImg: null,  // cache do canvas com hue trocado (S/L preservados)
   clipShape:  'circle',
   exportSize: 256,
 
@@ -64,24 +64,6 @@ function hexToRgba(hex, a) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
 }
 
-function buildFrameTint() {
-  state.frameTinted = null;
-  if (!state.frameImg || !state.frameColor) return;
-  const c = document.createElement('canvas');
-  c.width  = state.frameImg.naturalWidth;
-  c.height = state.frameImg.naturalHeight;
-  const tctx = c.getContext('2d');
-  tctx.drawImage(state.frameImg, 0, 0);
-  tctx.globalCompositeOperation = 'source-in';
-  tctx.fillStyle = state.frameColor;
-  tctx.fillRect(0, 0, c.width, c.height);
-  state.frameTinted = c;
-}
-
-function frameSource() {
-  return state.frameTinted || state.frameImg;
-}
-
 function rgbToHsl(r, g, b) {
   r /= 255; g /= 255; b /= 255;
   const max = Math.max(r, g, b), min = Math.min(r, g, b);
@@ -96,27 +78,19 @@ function rgbToHsl(r, g, b) {
   return [h, s, l];
 }
 
-function hslToRgb(h, s, l) {
-  if (s === 0) { const v = l * 255; return [v, v, v]; }
-  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
-  const p = 2 * l - q;
-  const f = t => {
-    if (t < 0) t += 1;
-    if (t > 1) t -= 1;
-    if (t < 1/6) return p + (q - p) * 6 * t;
-    if (t < 1/2) return q;
-    if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
-    return p;
-  };
-  return [f(h + 1/3) * 255, f(h) * 255, f(h - 1/3) * 255];
-}
-
 function buildFrameHue() {
   state.frameHueImg = null;
   if (!state.frameImg || !state.frameColor) return;
 
+  // hue alvo (0..1), extraído uma única vez da cor escolhida
   const n = parseInt(state.frameColor.slice(1), 16);
   const [targetH] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
+
+  // com o hue fixo, o setor do círculo cromático é o mesmo para todos os
+  // pixels: pré-calcula qual canal recebe C, qual recebe X e qual fica em m
+  const hp    = targetH * 6;
+  const setor = Math.floor(hp) % 6;
+  const xc    = 1 - Math.abs((hp % 2) - 1);   // razão X/C do setor
 
   const w = state.frameImg.naturalWidth;
   const h = state.frameImg.naturalHeight;
@@ -127,12 +101,26 @@ function buildFrameHue() {
   const data = hctx.getImageData(0, 0, w, h);
   const d = data.data;
 
+  // conversão de cor aberta em linhas, sem chamadas nem alocação por pixel:
+  // o loop roda milhões de vezes por cor escolhida. do pixel original só
+  // interessam S e L — o hue antigo é descartado
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] === 0) continue;
-    const [, s, l] = rgbToHsl(d[i], d[i + 1], d[i + 2]);
-    if (s === 0) continue;                          // cinza mantém cinza
-    const [r, g, b] = hslToRgb(targetH, s, l);
-    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    const r = d[i], g = d[i + 1], b = d[i + 2];
+    let max = r > g ? r : g; if (b > max) max = b;
+    let min = r < g ? r : g; if (b < min) min = b;
+    const sum = max + min;
+    if (max === min) continue;               // cinza: sem hue pra trocar
+    const l = sum / 510;
+    const df = max - min;
+    const s = l > 0.5 ? df / (510 - sum) : df / sum;
+    const cC = (1 - Math.abs(2 * l - 1)) * s;
+    const cX = cC * xc;
+    const m  = l - cC / 2;
+    const vC = (cC + m) * 255, vX = (cX + m) * 255, v0 = m * 255;
+    d[i]     = setor === 0 || setor === 5 ? vC : setor === 1 || setor === 4 ? vX : v0;
+    d[i + 1] = setor === 1 || setor === 2 ? vC : setor === 0 || setor === 3 ? vX : v0;
+    d[i + 2] = setor === 3 || setor === 4 ? vC : setor === 2 || setor === 5 ? vX : v0;
   }
   hctx.putImageData(data, 0, 0);
   state.frameHueImg = c;
@@ -388,20 +376,32 @@ document.getElementById('ctrl-bg-opacity').addEventListener('input', function() 
   redraw();
 });
 
-function setFrameColor(color) {
-  state.frameColor = color;
-  document.getElementById('btn-frame-original')
-    .classList.toggle('active', !color);
+const frameHueCheck = document.getElementById('ctrl-frame-hue');
+const frameSwatch   = document.getElementById('swatch-frame-color');
+const frameColorInp = document.getElementById('ctrl-frame-color');
+let frameHueTimer   = null;
+
+function applyFrameHue() {
   buildFrameHue();
   redraw();
 }
 
-document.getElementById('ctrl-frame-color').addEventListener('input', function() {
-  document.getElementById('preview-frame-color').style.background = this.value;
-  setFrameColor(this.value);
+frameHueCheck.addEventListener('change', () => {
+  frameSwatch.classList.toggle('off', !frameHueCheck.checked);
+  state.frameColor = frameHueCheck.checked ? frameColorInp.value : null;
+  applyFrameHue();
 });
 
-document.getElementById('btn-frame-original').addEventListener('click', () => setFrameColor(null));
+frameColorInp.addEventListener('input', () => {
+  document.getElementById('preview-frame-color').style.background = frameColorInp.value;
+  state.frameColor = frameColorInp.value;
+  clearTimeout(frameHueTimer);                   // picker nativo dispara sem parar
+  frameHueTimer = setTimeout(applyFrameHue, 80); // durante o arrasto: aplica na pausa
+});
+frameColorInp.addEventListener('change', () => {
+  clearTimeout(frameHueTimer);                   // cor confirmada: aplica já
+  applyFrameHue();
+});
 
 document.querySelectorAll('[data-size]').forEach(btn => {
   btn.addEventListener('click', () => {
@@ -493,13 +493,15 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state.imgScale  = 1.0;
   state.cropRadius = 0.42;
   state.frameRadius = 1.0;
-    state.frameColor = null;
+  state.frameColor = null;
   state.frameHueImg = null;
+  clearTimeout(frameHueTimer);
   document.getElementById('ctrl-crop-size').value = 42;
   document.getElementById('val-crop-size').textContent = '42%';
   document.getElementById('ctrl-frame-size').value = 100;
   document.getElementById('val-frame-size').textContent = '100%';
-  document.getElementById('btn-frame-original').classList.add('active');
+  document.getElementById('ctrl-frame-hue').checked = false;
+  document.getElementById('swatch-frame-color').classList.add('off');
   const fcInput = document.getElementById('ctrl-frame-color');
   fcInput.value = '#d4af37';
   document.getElementById('preview-frame-color').style.background = '#d4af37';

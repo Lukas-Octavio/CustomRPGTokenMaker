@@ -62,17 +62,6 @@
       </div>
       <p class="hint-text">Arraste o handle verde no canvas<br>ou scroll para zoom na imagem</p>
     </div>
-    
-      <div class="color-row">
-        <button class="frame-original-btn active" id="btn-frame-original" title="Cores originais do PNG">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/></svg>
-        </button>
-        <div class="color-swatch">
-          <div class="color-swatch-preview" id="preview-frame-color" style="background:#d4af37;"></div>
-          <input type="color" id="ctrl-frame-color" value="#d4af37">
-        </div>
-        <span class="color-label">Hue da borda</span>
-      </div>
 
     <div class="panel-section">
       <p class="section-title">Formato do Recorte</p>
@@ -114,6 +103,16 @@
         <span class="control-label">Tamanho</span>
         <input type="range" id="ctrl-frame-size" min="10" max="300" value="100" step="1">
         <span class="control-value" id="val-frame-size">100%</span>
+      </div>
+      <div class="control-row">
+        <label class="check-toggle">
+          <input type="checkbox" id="ctrl-frame-hue">
+          <span>Trocar hue</span>
+        </label>
+        <div class="color-swatch off" id="swatch-frame-color" title="Hue da borda">
+          <div class="color-swatch-preview" id="preview-frame-color" style="background:#d4af37;"></div>
+          <input type="color" id="ctrl-frame-color" value="#d4af37">
+        </div>
       </div>
     </div>
 
@@ -162,7 +161,6 @@
   </div>
 
 </main>
-
 
 <script src="src/script.js"></script>
 </body>

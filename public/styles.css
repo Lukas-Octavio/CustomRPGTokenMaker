@@ -199,25 +199,17 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 .shape-btn:hover { border-color: var(--text-dim); color: var(--text); }
 .shape-btn.active { border-color: var(--accent); color: var(--accent-text); }
 .shape-btn svg { width: 20px; height: 20px; fill: currentColor; }
-.frame-original-btn {
-  width: 24px; height: 24px;
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  cursor: pointer;
-  display: flex; align-items: center; justify-content: center;
+
+.check-toggle {
+  display: flex; align-items: center; gap: 7px;
+  cursor: pointer; user-select: none;
   color: var(--text-sec);
-  transition: border-color 0.12s;
-  flex-shrink: 0;
 }
-.frame-original-btn:hover { border-color: var(--text-dim); }
-.frame-original-btn.active { border-color: var(--accent); color: var(--accent-text); }
-.frame-original-btn svg { width: 12px; height: 12px; }
-.swatch-btn input[type="color"] {
-  display: block; width: 150%; height: 150%;
-  position: absolute; top: -25%; left: -25%;
-  border: none; cursor: pointer; opacity: 0;
-}
+.check-toggle:hover { color: var(--text); }
+.check-toggle input { accent-color: var(--accent); width: 14px; height: 14px; cursor: pointer; }
+
+.color-swatch.off { opacity: 0.35; pointer-events: none; }
+#swatch-frame-color { margin-left: auto; }
 
 #workspace {
   flex: 1;
