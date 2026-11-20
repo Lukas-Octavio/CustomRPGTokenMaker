@@ -14,7 +14,7 @@ const state = {
   tokenImg:   null,
   frameImg:   null,
   frameColor: null,   // null = cores originais do PNG
-  frameHueImg: null,  // cache do canvas com hue trocado (S/L preservados)
+  frameHueImg: null,  // cache do canvas recolorido (sombreado do desenho preservado)
   clipShape:  'circle',
   exportSize: 256,
 
@@ -78,45 +78,55 @@ function rgbToHsl(r, g, b) {
   return [h, s, l];
 }
 
-function buildFrameHue() {
+function buildFrameHue(maxDim) {
   state.frameHueImg = null;
   if (!state.frameImg || !state.frameColor) return;
 
-  // hue alvo (0..1), extraído uma única vez da cor escolhida
+  // cor do picker no espaço HSL: H dita a família, S escala a saturação do
+  // desenho, L re-centra o brilho — área de saturação/brilho funciona de fato
   const n = parseInt(state.frameColor.slice(1), 16);
-  const [targetH] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
+  const [targetH, targetS, targetL] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
 
-  // com o hue fixo, o setor do círculo cromático é o mesmo para todos os
-  // pixels: pré-calcula qual canal recebe C, qual recebe X e qual fica em m
+  // setor do círculo cromático do hue alvo: constante para todos os pixels
   const hp    = targetH * 6;
   const setor = Math.floor(hp) % 6;
   const xc    = 1 - Math.abs((hp % 2) - 1);   // razão X/C do setor
 
-  const w = state.frameImg.naturalWidth;
-  const h = state.frameImg.naturalHeight;
+  // durante o arrasto basta a resolução de tela (maxDim); a versão cheia
+  // é reconstruída no change do picker e antes do export
+  const k = maxDim ? Math.min(1, maxDim / Math.max(
+    state.frameImg.naturalWidth, state.frameImg.naturalHeight)) : 1;
+  const w = Math.max(1, Math.round(state.frameImg.naturalWidth  * k));
+  const h = Math.max(1, Math.round(state.frameImg.naturalHeight * k));
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const hctx = c.getContext('2d', { willReadFrequently: true });
-  hctx.drawImage(state.frameImg, 0, 0);
+  hctx.drawImage(state.frameImg, 0, 0, w, h);
   const data = hctx.getImageData(0, 0, w, h);
   const d = data.data;
 
-  // conversão de cor aberta em linhas, sem chamadas nem alocação por pixel:
-  // o loop roda milhões de vezes por cor escolhida. do pixel original só
-  // interessam S e L — o hue antigo é descartado
+  // conversão aberta em linhas, sem chamadas nem alocação por pixel: o loop
+  // roda milhões de vezes por cor. resultado = HSL(H do picker, S do pixel
+  // × S do picker, L do pixel re-centrado no L do picker)
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] === 0) continue;
     const r = d[i], g = d[i + 1], b = d[i + 2];
     let max = r > g ? r : g; if (b > max) max = b;
     let min = r < g ? r : g; if (b < min) min = b;
     const sum = max + min;
-    if (max === min) continue;               // cinza: sem hue pra trocar
     const l = sum / 510;
+    let lo = targetL + l - 0.5;              // brilho do picker re-centra
+    if (lo < 0) lo = 0; else if (lo > 1) lo = 1;
+    if (max === min || targetS === 0) {      // sem saturação: tom de cinza
+      const v = lo * 255;
+      d[i] = d[i + 1] = d[i + 2] = v;
+      continue;
+    }
     const df = max - min;
-    const s = l > 0.5 ? df / (510 - sum) : df / sum;
-    const cC = (1 - Math.abs(2 * l - 1)) * s;
+    const s = (l > 0.5 ? df / (510 - sum) : df / sum) * targetS;
+    const cC = (1 - Math.abs(2 * lo - 1)) * s;
     const cX = cC * xc;
-    const m  = l - cC / 2;
+    const m  = lo - cC / 2;
     const vC = (cC + m) * 255, vX = (cX + m) * 255, v0 = m * 255;
     d[i]     = setor === 0 || setor === 5 ? vC : setor === 1 || setor === 4 ? vX : v0;
     d[i + 1] = setor === 1 || setor === 2 ? vC : setor === 0 || setor === 3 ? vX : v0;
@@ -379,10 +389,10 @@ document.getElementById('ctrl-bg-opacity').addEventListener('input', function() 
 const frameHueCheck = document.getElementById('ctrl-frame-hue');
 const frameSwatch   = document.getElementById('swatch-frame-color');
 const frameColorInp = document.getElementById('ctrl-frame-color');
-let frameHueTimer   = null;
+let frameHueRafId   = 0;
 
-function applyFrameHue() {
-  buildFrameHue();
+function applyFrameHue(maxDim) {
+  buildFrameHue(maxDim);
   redraw();
 }
 
@@ -395,11 +405,18 @@ frameHueCheck.addEventListener('change', () => {
 frameColorInp.addEventListener('input', () => {
   document.getElementById('preview-frame-color').style.background = frameColorInp.value;
   state.frameColor = frameColorInp.value;
-  clearTimeout(frameHueTimer);                   // picker nativo dispara sem parar
-  frameHueTimer = setTimeout(applyFrameHue, 80); // durante o arrasto: aplica na pausa
+  if (!frameHueRafId) {                            // atualização ao vivo: no
+    frameHueRafId = requestAnimationFrame(() => {  // máximo uma por frame,
+      frameHueRafId = 0;                           // sempre com a última cor;
+      applyFrameHue(WS);                           // 640px bastam na tela
+    });
+  }
 });
 frameColorInp.addEventListener('change', () => {
-  clearTimeout(frameHueTimer);                   // cor confirmada: aplica já
+  if (frameHueRafId) {                             // cor confirmada: cancela a
+    cancelAnimationFrame(frameHueRafId);           // versão de arrasto e aplica
+    frameHueRafId = 0;                             // em resolução total
+  }
   applyFrameHue();
 });
 
@@ -473,6 +490,11 @@ function updatePreviews() {
 }
 
 function exportToken() {
+  // borda recolorida com cache de arrasto (resolução de tela)? reconstrói cheia
+  if (state.frameColor && state.frameHueImg &&
+      state.frameHueImg.width < state.frameImg.naturalWidth) {
+    buildFrameHue();
+  }
   const out = state.exportSize;
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = out;
@@ -495,7 +517,6 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state.frameRadius = 1.0;
   state.frameColor = null;
   state.frameHueImg = null;
-  clearTimeout(frameHueTimer);
   document.getElementById('ctrl-crop-size').value = 42;
   document.getElementById('val-crop-size').textContent = '42%';
   document.getElementById('ctrl-frame-size').value = 100;
