@@ -386,6 +386,81 @@ document.getElementById('ctrl-bg-opacity').addEventListener('input', function() 
   redraw();
 });
 
+// valores clicáveis: clique abre um input para digitar, roda do mouse sobe/
+// desce um passo. reaproveita o wiring do slider via evento 'input'
+function bindEditableValue(spanId, sliderId) {
+  const span   = document.getElementById(spanId);
+  const slider = document.getElementById(sliderId);
+  const min  = parseFloat(slider.min);
+  const max  = parseFloat(slider.max);
+  const stp  = parseFloat(slider.step) || 1;
+  const sfx  = span.textContent.trim().replace(/^[\d.]+/, '');   // sufixo '%'
+
+  const aplicar = v => {
+    slider.value = v;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+
+  span.classList.add('editable');
+  span.title = 'Clique para digitar ou role para ajustar';
+
+  span.addEventListener('wheel', e => {
+    if (span.querySelector('input')) return;    // editando: roda não mexe
+    e.preventDefault();
+    const v = Math.max(min, Math.min(max,
+      Math.round((parseFloat(slider.value) + (e.deltaY < 0 ? stp : -stp)) / stp) * stp));
+    aplicar(v);
+  }, { passive: false });
+
+  span.addEventListener('click', () => {
+    if (span.querySelector('input')) return;
+    const ed = document.createElement('input');
+    ed.type = 'text';
+    ed.inputMode = 'numeric';
+    ed.className = 'value-edit';
+    ed.value = slider.value;
+    span.textContent = '';                      // o span vira só o input
+    span.appendChild(ed);
+    ed.focus();
+    ed.select();
+
+    let done = false;
+    const fechar = () => {                      // Esc: volta ao valor atual
+      if (done) return;
+      done = true;
+      document.removeEventListener('pointerdown', fora, true);
+      ed.remove();
+      span.textContent = slider.value + sfx;
+    };
+    const confirmar = () => {
+      if (done) return;
+      done = true;
+      document.removeEventListener('pointerdown', fora, true);
+      const n = parseInt(ed.value.replace(/\D/g, ''), 10);
+      ed.remove();
+      if (isNaN(n)) { span.textContent = slider.value + sfx; return; }
+      aplicar(Math.max(min, Math.min(max, Math.round(n / stp) * stp)));
+    };
+    // elementos que engolem o foco (o canvas dá preventDefault no mousedown,
+    // que cancela o blur) precisam confirmar na captura do pointerdown
+    const fora = ev => {
+      if (done || span.contains(ev.target)) return;
+      confirmar();
+    };
+    document.addEventListener('pointerdown', fora, true);
+
+    ed.addEventListener('keydown', ev => {
+      if (ev.key === 'Enter')       { ev.preventDefault(); confirmar(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); fechar(); }
+    });
+    ed.addEventListener('blur', confirmar);    // clicar fora confirma também
+  });
+}
+
+bindEditableValue('val-crop-size',  'ctrl-crop-size');
+bindEditableValue('val-bg-opacity', 'ctrl-bg-opacity');
+bindEditableValue('val-frame-size', 'ctrl-frame-size');
+
 const frameHueCheck = document.getElementById('ctrl-frame-hue');
 const frameSwatch   = document.getElementById('swatch-frame-color');
 const frameColorInp = document.getElementById('ctrl-frame-color');
@@ -517,10 +592,22 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   state.frameRadius = 1.0;
   state.frameColor = null;
   state.frameHueImg = null;
+  state.bgColor   = '#232327';
+  state.bgOpacity = 1;
+  state.clipShape = 'circle';
+  state.exportSize = 256;
   document.getElementById('ctrl-crop-size').value = 42;
   document.getElementById('val-crop-size').textContent = '42%';
   document.getElementById('ctrl-frame-size').value = 100;
   document.getElementById('val-frame-size').textContent = '100%';
+  document.getElementById('ctrl-bg-color').value = '#232327';
+  document.getElementById('preview-bg-color').style.background = '#232327';
+  document.getElementById('ctrl-bg-opacity').value = 100;
+  document.getElementById('val-bg-opacity').textContent = '100%';
+  document.querySelectorAll('[data-clip]').forEach(b =>
+    b.classList.toggle('active', b.dataset.clip === 'circle'));
+  document.querySelectorAll('[data-size]').forEach(b =>
+    b.classList.toggle('active', parseInt(b.dataset.size) === 256));
   document.getElementById('ctrl-frame-hue').checked = false;
   document.getElementById('swatch-frame-color').classList.add('off');
   const fcInput = document.getElementById('ctrl-frame-color');

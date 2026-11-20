@@ -134,6 +134,20 @@ input[type="file"] { display: none; }
   min-width: 36px; text-align: right; flex-shrink: 0;
 }
 
+.control-value.editable { cursor: text; }
+.control-value.editable:hover { color: var(--text); }
+.control-value .value-edit {
+  width: 4ch;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  outline: none;
+  padding: 0;
+}
+
 input[type="range"] {
   flex: 1;
   min-width: 0;
