@@ -579,7 +579,6 @@ function exportToken() {
   link.href = tmp.toDataURL('image/png');
   link.click();
 }
-document.getElementById('btn-export').addEventListener('click', exportToken);
 document.getElementById('btn-export-sm').addEventListener('click', exportToken);
 
 document.getElementById('btn-reset').addEventListener('click', () => {

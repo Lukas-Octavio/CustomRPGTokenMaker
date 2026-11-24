@@ -58,7 +58,6 @@ body {
   display: flex; align-items: center; justify-content: center;
 }
 .logo-icon svg { width: 11px; height: 11px; fill: var(--accent); }
-.top-actions { display: flex; gap: 6px; }
 
 main { display: flex; flex: 1; overflow: hidden; }
 
@@ -283,6 +282,14 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
   display: flex; flex-direction: column;
   align-items: center; padding: 14px; gap: 12px;
   flex-shrink: 0; overflow-y: auto;
+}
+
+#right-panel .upload-zone { width: 100%; margin-bottom: 0; }
+
+#right-footer {
+  margin-top: auto;
+  width: 100%;
+  display: flex; flex-direction: column; gap: 12px;
 }
 
 .preview-label {
