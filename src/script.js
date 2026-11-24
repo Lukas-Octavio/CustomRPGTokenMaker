@@ -503,54 +503,75 @@ document.querySelectorAll('[data-size]').forEach(btn => {
   });
 });
 
-function setupUpload(zoneId, inputId, thumbId, key, onLoad) {
+function setZoneStatus(zoneId, loaded) {
+  const zone = document.getElementById(zoneId);
+  zone.classList.toggle('ok', loaded);
+  zone.classList.toggle('missing', !loaded);
+  zone.querySelector('.status-hint').textContent = loaded ? 'carregada' : 'faltando';
+}
+
+const uploadLoaders = {};
+
+function setupUpload(zoneId, inputId, key, onLoad) {
   const zone  = document.getElementById(zoneId);
   const input = document.getElementById(inputId);
-  const thumb = document.getElementById(thumbId);
   zone.addEventListener('click', () => input.click());
   input.addEventListener('change', e => { const f = e.target.files[0]; if (f) load(f); });
-  zone.addEventListener('dragover',  e => { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault(); zone.classList.remove('dragover');
-    const f = e.dataTransfer.files[0];
-    if (f && f.type.startsWith('image/')) load(f);
-  });
   function load(file) {
     const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
       state[key] = img;
-      thumb.src  = url;
-      zone.classList.add('has-image');
+      setZoneStatus(zoneId, true);
       if (onLoad) onLoad(img);
       redraw();
     };
     img.src = url;
   }
+  uploadLoaders[key] = load;
 }
 
-setupUpload('zone-token', 'tokenImage', 'thumb-token', 'tokenImg', () => {
+setupUpload('zone-token', 'tokenImage', 'tokenImg', () => {
   document.getElementById('drop-hint').classList.add('hidden');
   state.imgX = 0; state.imgY = 0; state.imgScale = 1.0;
 });
 
-setupUpload('zone-frame', 'frameImage', 'thumb-frame', 'frameImg', () => buildFrameHue());
+setupUpload('zone-frame', 'frameImage', 'frameImg', () => buildFrameHue());
 
-document.getElementById('workspace').addEventListener('dragover', e => e.preventDefault());
-document.getElementById('workspace').addEventListener('drop', e => {
+function carregarImagem(key, file) {
+  if (file && file.type.startsWith('image/') && uploadLoaders[key]) uploadLoaders[key](file);
+}
+
+// pop-up de drag-and-drop: aparece enquanto o usuário segura um arquivo sobre a janela
+const dropOverlay = document.getElementById('drop-overlay');
+let dragDepth = 0;
+
+window.addEventListener('dragenter', e => {
+  if (!e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return;
+  dragDepth++;
+  dropOverlay.classList.remove('hidden');
+});
+window.addEventListener('dragleave', () => {
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (!dragDepth) dropOverlay.classList.add('hidden');
+});
+window.addEventListener('dragend', () => { dragDepth = 0; dropOverlay.classList.add('hidden'); });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
   e.preventDefault();
-  const f = e.dataTransfer.files[0];
-  if (!f || !f.type.startsWith('image/')) return;
-  const url = URL.createObjectURL(f);
-  const img = new Image();
-  img.onload = () => {
-    state.tokenImg = img;
-    state.imgX = 0; state.imgY = 0; state.imgScale = 1.0;
-    document.getElementById('drop-hint').classList.add('hidden');
-    redraw();
-  };
-  img.src = url;
+  dragDepth = 0;
+  dropOverlay.classList.add('hidden');
+});
+
+[['drop-token', 'tokenImg'], ['drop-frame', 'frameImg']].forEach(([id, key]) => {
+  const z = document.getElementById(id);
+  z.addEventListener('dragover',  e => { e.preventDefault(); z.classList.add('dragover'); });
+  z.addEventListener('dragleave', () => z.classList.remove('dragover'));
+  z.addEventListener('drop', e => {
+    e.preventDefault();
+    z.classList.remove('dragover');
+    carregarImagem(key, e.dataTransfer.files[0]);
+  });
 });
 
 function updatePreviews() {
@@ -615,8 +636,8 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   const fcInput = document.getElementById('ctrl-frame-color');
   fcInput.value = '#d4af37';
   document.getElementById('preview-frame-color').style.background = '#d4af37';
-  ['zone-token','zone-frame'].forEach(id =>
-    document.getElementById(id).classList.remove('has-image'));
+  setZoneStatus('zone-token', false);
+  setZoneStatus('zone-frame', false);
   document.getElementById('drop-hint').classList.remove('hidden');
   ctx.clearRect(0, 0, WS, WS);
   octx.clearRect(0, 0, WS, WS);

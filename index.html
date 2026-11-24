@@ -104,7 +104,7 @@
     </div>
     <div id="drop-hint">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      <p>Arraste uma imagem aqui<br><span>ou use o painel à direita</span></p>
+      <p>Arraste uma imagem aqui<br><span>ou use os botões à direita</span></p>
     </div>
   </div>
 
@@ -124,24 +124,18 @@
       </div>
     </div>
     -->
-    <div class="upload-zone" id="zone-token">
-      <input type="file" id="tokenImage" accept="image/*">
-      <div class="upload-icon">
-        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-      </div>
-      <span class="upload-label">Imagem do Personagem</span>
-      <span class="upload-sub">Arraste ou clique</span>
-      <img class="upload-thumb" id="thumb-token">
-    </div>
-    <div class="upload-zone" id="zone-frame">
-      <input type="file" id="frameImage" accept="image/*">
-      <div class="upload-icon">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/></svg>
-      </div>
-      <span class="upload-label">Borda / Frame</span>
-      <span class="upload-sub">PNG com transparência</span>
-      <img class="upload-thumb" id="thumb-frame">
-    </div>
+    <button type="button" class="status-btn missing" id="zone-token">
+      <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+      <span class="status-name">Imagem do Personagem</span>
+      <span class="status-hint">faltando</span>
+    </button>
+    <button type="button" class="status-btn missing" id="zone-frame">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/></svg>
+      <span class="status-name">Borda / Frame</span>
+      <span class="status-hint">faltando</span>
+    </button>
+    <input type="file" id="tokenImage" accept="image/*">
+    <input type="file" id="frameImage" accept="image/*">
     <div id="right-footer">
       <div class="divider"></div>
       <button class="btn btn-primary btn-full" id="btn-export-sm">
@@ -156,6 +150,28 @@
   </div>
 
 </main>
+
+<div id="drop-overlay" class="hidden">
+  <div id="drop-popup">
+    <p class="drop-title">Solte a imagem para adicionar</p>
+    <div class="drop-choices">
+      <div class="upload-zone drop-choice" id="drop-token">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </div>
+        <span class="upload-label">Imagem do Personagem</span>
+        <span class="upload-sub">Solte aqui</span>
+      </div>
+      <div class="upload-zone drop-choice" id="drop-frame">
+        <div class="upload-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/></svg>
+        </div>
+        <span class="upload-label">Borda / Frame</span>
+        <span class="upload-sub">Solte aqui</span>
+      </div>
+    </div>
+  </div>
+</div>
 
 <script src="src/script.js"></script>
 </body>
