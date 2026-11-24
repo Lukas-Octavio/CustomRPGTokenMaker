@@ -28,7 +28,7 @@
         <input type="range" id="ctrl-crop-size" min="5" max="99" value="42" step="1">
         <span class="control-value" id="val-crop-size">42%</span>
       </div>
-      <p class="hint-text">Arraste o handle verde no canvas<br>ou scroll para zoom na imagem</p>
+      <p class="hint-text">Arraste o handle verde no canvas<br>ou scroll para zoom na camada</p>
     </div>
 
     <div class="panel-section">
@@ -65,23 +65,25 @@
       </div>
     </div>
 
-    <div class="panel-section" id="section-frame">
-      <p class="section-title">Borda PNG</p>
-      <div class="control-row">
-        <span class="control-label">Tamanho</span>
-        <input type="range" id="ctrl-frame-size" min="10" max="300" value="100" step="1">
-        <span class="control-value" id="val-frame-size">100%</span>
-      </div>
-      <div class="control-row">
+    <div class="panel-section" id="section-layers">
+      <p class="section-title">Camadas</p>
+      <div id="layers-list"></div>
+      <button type="button" class="btn btn-secondary btn-full" id="btn-add-layer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Nova camada
+      </button>
+      <div class="control-row" style="margin-top:10px;">
         <label class="check-toggle">
           <input type="checkbox" id="ctrl-frame-hue">
           <span>Recolorir</span>
         </label>
-        <div class="color-swatch off" id="swatch-frame-color" title="Cor da borda">
+        <div class="color-swatch off" id="swatch-frame-color" title="Cor da camada selecionada">
           <div class="color-swatch-preview" id="preview-frame-color" style="background:#d4af37;"></div>
           <input type="color" id="ctrl-frame-color" value="#d4af37">
         </div>
       </div>
+      <p class="hint-text">Clique numa camada pra editá-la: arraste e<br>role o mouse no canvas pra mover e escalar</p>
+      <input type="file" id="newLayerImage" accept="image/*">
     </div>
 
     <div class="panel-section">
@@ -177,6 +179,7 @@
 <script src="src/render.js"></script>
 <script src="src/interactions.js"></script>
 <script src="src/uploads.js"></script>
+<script src="src/layers.js"></script>
 <script src="src/controls.js"></script>
 <script src="src/export.js"></script>
 <script src="src/main.js"></script>

@@ -5,11 +5,13 @@
 const { state } = App;
 
 function exportToken() {
-  // borda recolorida com cache de arrasto (resolução de tela)? reconstrói cheia
-  if (state.frameColor && state.frameHueImg &&
-      state.frameHueImg.width < state.frameImg.naturalWidth) {
-    App.buildFrameHue();
-  }
+  // camadas recoloridas com cache de arrasto (resolução de tela)? reconstrói cheias
+  state.layers.forEach(l => {
+    if (l.color && l.hueImg && l.img &&
+        l.hueImg.width < l.img.naturalWidth) {
+      App.buildFrameHue(l);
+    }
+  });
   const out = state.exportSize;
   const tmp = document.createElement('canvas');
   tmp.width = tmp.height = out;

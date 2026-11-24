@@ -1,6 +1,7 @@
-/* Pipeline de desenho: formatos de recorte, recolorização HSL da
-   borda, render do token em qualquer tamanho (workspace, preview e
-   export), overlay de interação e limpeza dos previews. */
+/* Pipeline de desenho: formatos de recorte, recolorização HSL por
+   camada, render do token em qualquer tamanho (workspace, preview e
+   export — um pipeline só), overlay de interação e limpeza dos
+   previews. */
 (() => {
 'use strict';
 
@@ -50,13 +51,13 @@ function rgbToHsl(r, g, b) {
   return [h, s, l];
 }
 
-function buildFrameHue(maxDim) {
-  state.frameHueImg = null;
-  if (!state.frameImg || !state.frameColor) return;
+function buildFrameHue(layer, maxDim) {
+  layer.hueImg = null;
+  if (!layer.img || !layer.color) return;
 
   // cor do picker no espaço HSL: H dita a família, S escala a saturação do
   // desenho, L re-centra o brilho — área de saturação/brilho funciona de fato
-  const n = parseInt(state.frameColor.slice(1), 16);
+  const n = parseInt(layer.color.slice(1), 16);
   const [targetH, targetS, targetL] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
 
   // setor do círculo cromático do hue alvo: constante para todos os pixels
@@ -67,13 +68,13 @@ function buildFrameHue(maxDim) {
   // durante o arrasto basta a resolução de tela (maxDim); a versão cheia
   // é reconstruída no change do picker e antes do export
   const k = maxDim ? Math.min(1, maxDim / Math.max(
-    state.frameImg.naturalWidth, state.frameImg.naturalHeight)) : 1;
-  const w = Math.max(1, Math.round(state.frameImg.naturalWidth  * k));
-  const h = Math.max(1, Math.round(state.frameImg.naturalHeight * k));
+    layer.img.naturalWidth, layer.img.naturalHeight)) : 1;
+  const w = Math.max(1, Math.round(layer.img.naturalWidth  * k));
+  const h = Math.max(1, Math.round(layer.img.naturalHeight * k));
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   const hctx = c.getContext('2d', { willReadFrequently: true });
-  hctx.drawImage(state.frameImg, 0, 0, w, h);
+  hctx.drawImage(layer.img, 0, 0, w, h);
   const data = hctx.getImageData(0, 0, w, h);
   const d = data.data;
 
@@ -105,51 +106,78 @@ function buildFrameHue(maxDim) {
     d[i + 2] = setor === 3 || setor === 4 ? vC : setor === 2 || setor === 5 ? vX : v0;
   }
   hctx.putImageData(data, 0, 0);
-  state.frameHueImg = c;
+  layer.hueImg = c;
 }
 
-function frameSource() {
-  return state.frameHueImg || state.frameImg;
+function frameSource(layer) {
+  return layer.hueImg || layer.img;
 }
 
-function renderToken(c, outSize) {
-  c.clearRect(0, 0, outSize, outSize);
+/* ajuste inicial da camada (antes do scale do usuário): o personagem
+   sempre COBRE o recorte (mesmo que ele cresça depois), a borda ocupa
+   o workspace inteiro e uma camada nova CADE dentro do recorte */
+function fitDaCamada(layer) {
+  const iw = layer.img.naturalWidth, ih = layer.img.naturalHeight;
+  const cropR = state.cropRadius * WS / 2;
+  if (layer.kind === 'token') return Math.max(cropR*2 / iw, cropR*2 / ih);
+  if (layer.kind === 'frame') return WS / Math.max(iw, ih);
+  return Math.min(cropR*2 / iw, cropR*2 / ih);
+}
 
-  const scale     = outSize / WS;
-  const ocx       = outSize / 2;
-  const ocy       = outSize / 2;
-  const cropR_out = state.cropRadius * (WS / 2) * scale;
+/* retângulo desenhado da camada no espaço do workspace (WS×WS) */
+function retDaCamada(layer) {
+  const fit = fitDaCamada(layer) * layer.scale;
+  return {
+    cx: WS / 2 + layer.x,
+    cy: WS / 2 + layer.y,
+    w:  layer.img.naturalWidth  * fit,
+    h:  layer.img.naturalHeight * fit,
+  };
+}
 
-  if (state.tokenImg) {
-    const iw  = state.tokenImg.naturalWidth;
-    const ih  = state.tokenImg.naturalHeight;
-    const baseR  = state.cropRadius * WS / 2;
-    const baseFit = Math.max(baseR*2 / iw, baseR*2 / ih) * state.imgScale;
-    const dw  = iw * baseFit;
-    const dh  = ih * baseFit;
-    const wsCenterX = WS/2 + state.imgX;
-    const wsCenterY = WS/2 + state.imgY;
-    const outImgCX = wsCenterX * scale;
-    const outImgCY = wsCenterY * scale;
-    const outDW = dw * scale;
-    const outDH = dh * scale;
+const tokenCamada = () => state.layers.find(l => l.kind === 'token');
 
+/* pipeline completo num canvas qualquer e em qualquer tamanho: fundo +
+   personagem clipado, scrim fora do recorte e as demais camadas por
+   cima na ordem do array. redraw() e renderToken() são o mesmo desenho
+   em resoluções diferentes — um caminho só, sem cópia. */
+function desenharPipeline(c, size) {
+  c.clearRect(0, 0, size, size);
+
+  const k     = size / WS;
+  const cropR = state.cropRadius * (WS / 2) * k;
+  const ocx   = size / 2;
+  const ocy   = size / 2;
+  const token = tokenCamada();
+
+  if (token && token.img) {
+    const r = retDaCamada(token);
     c.save();
     c.beginPath();
-    buildClipShape(c, state.clipShape, cropR_out, ocx, ocy);
+    buildClipShape(c, state.clipShape, cropR, ocx, ocy);
     c.clip();
     c.fillStyle = hexToRgba(state.bgColor, state.bgOpacity);
-    c.fillRect(0, 0, outSize, outSize);
-    c.drawImage(state.tokenImg,
-      outImgCX - outDW/2, outImgCY - outDH/2, outDW, outDH);
+    c.fillRect(0, 0, size, size);
+    c.drawImage(token.img, (r.cx - r.w/2)*k, (r.cy - r.h/2)*k, r.w*k, r.h*k);
     c.restore();
   }
 
-  if (state.frameImg) {
-    const frameR_out = state.frameRadius * (WS / 2) * scale;
-    const fsz = frameR_out * 2;
-    c.drawImage(frameSource(), ocx - frameR_out, ocy - frameR_out, fsz, fsz);
+  if (token && token.img) {
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,0.55)';
+    c.beginPath();
+    c.rect(0, 0, size, size);
+    buildClipShape(c, state.clipShape, cropR, ocx, ocy);
+    c.fill('evenodd');
+    c.restore();
   }
+
+  state.layers.forEach(layer => {
+    if (layer.kind === 'token' || !layer.img) return;
+    const r = retDaCamada(layer);
+    c.drawImage(frameSource(layer),
+      (r.cx - r.w/2)*k, (r.cy - r.h/2)*k, r.w*k, r.h*k);
+  });
 }
 
 // previews oficiais; os minis 64/32 estão comentados no HTML e o guard
@@ -161,21 +189,22 @@ const PREVIEWS = [
 ];
 
 function updatePreviews() {
-  if (!state.tokenImg) return;
+  if (!state.layers.some(l => l.img)) return;
   PREVIEWS.forEach(({ id, size }) => {
     const c = App.$(id);
-    if (c) renderToken(c.getContext('2d'), size);
+    if (c) desenharPipeline(c.getContext('2d'), size);
   });
 }
 
 function drawOverlay() {
   octx.clearRect(0, 0, WS, WS);
-  if (!state.tokenImg && !state.frameImg) return;
+  if (!state.layers.some(l => l.img)) return;
 
   const ccx   = WS / 2;
   const ccy   = WS / 2;
+  const token = tokenCamada();
 
-  if (state.tokenImg) {
+  if (token && token.img) {
     const cropR = state.cropRadius * WS / 2;
 
     octx.save();
@@ -206,60 +235,23 @@ function drawOverlay() {
     octx.restore();
   }
 
-  if (state.frameImg) {
-    const frameR = state.frameRadius * WS / 2;
+  // contorno tracejado da camada selecionada: é nela que arrasto e zoom
+  // do canvas agem — seleciona no painel de camadas
+  const sel = state.layers[state.selected];
+  if (sel && sel.img) {
+    const r = retDaCamada(sel);
     octx.save();
     octx.strokeStyle = 'rgba(95,174,100,0.55)';
     octx.lineWidth   = 1.5;
     octx.setLineDash([7, 5]);
-    octx.strokeRect(ccx - frameR + 0.5, ccy - frameR + 0.5, frameR*2, frameR*2);
+    octx.strokeRect(r.cx - r.w/2 + 0.5, r.cy - r.h/2 + 0.5, r.w, r.h);
     octx.setLineDash([]);
     octx.restore();
   }
 }
 
 function redraw() {
-  ctx.clearRect(0, 0, WS, WS);
-
-  const cropR = state.cropRadius * WS / 2;
-  const ccx   = WS / 2;
-  const ccy   = WS / 2;
-
-  if (state.tokenImg) {
-    const iw  = state.tokenImg.naturalWidth;
-    const ih  = state.tokenImg.naturalHeight;
-    const fit = Math.max(cropR*2 / iw, cropR*2 / ih) * state.imgScale;
-    const dw  = iw * fit;
-    const dh  = ih * fit;
-    const dx  = ccx + state.imgX - dw/2;
-    const dy  = ccy + state.imgY - dh/2;
-
-    ctx.save();
-    ctx.beginPath();
-    buildClipShape(ctx, state.clipShape, cropR, ccx, ccy);
-    ctx.clip();
-    ctx.fillStyle = hexToRgba(state.bgColor, state.bgOpacity);
-    ctx.fillRect(0, 0, WS, WS);
-    ctx.drawImage(state.tokenImg, dx, dy, dw, dh);
-    ctx.restore();
-  }
-
-  if (state.tokenImg) {
-    ctx.save();
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
-    ctx.beginPath();
-    ctx.rect(0, 0, WS, WS);
-    buildClipShape(ctx, state.clipShape, cropR, ccx, ccy);
-    ctx.fill('evenodd');
-    ctx.restore();
-  }
-
-  if (state.frameImg) {
-    const frameR = state.frameRadius * WS / 2;
-    const fsz = frameR * 2;
-    ctx.drawImage(frameSource(), ccx - frameR, ccy - frameR, fsz, fsz);
-  }
-
+  desenharPipeline(ctx, WS);
   updatePreviews();
   drawOverlay();
 }
@@ -272,7 +264,7 @@ function limparPreviews() {
 }
 
 App.buildFrameHue  = buildFrameHue;
-App.renderToken    = renderToken;
+App.renderToken    = desenharPipeline;
 App.redraw         = redraw;
 App.limparPreviews = limparPreviews;
 })();

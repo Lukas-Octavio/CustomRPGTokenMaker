@@ -1,14 +1,14 @@
 /* RPG Token Maker — núcleo compartilhado.
 
    Cria o namespace App, o estado único do app e o par de canvas do
-   workspace. Cada módulo (render, interactions, uploads, controls,
-   export) é um IIFE que lê/escreve App.state e empurra seu wiring na
-   fila App.inits; main.js roda a fila e dá o primeiro redraw.
+   workspace. Cada módulo (render, interactions, uploads, layers,
+   controls, export) é um IIFE que lê/escreve App.state e empurra seu
+   wiring na fila App.inits; main.js roda a fila e dá o primeiro redraw.
 
    Ordem de carga (index.html): app → render → interactions → uploads
-   → controls → export → main. Scripts clássicos de propósito: o app
-   abre por file:// sem servidor, e ES modules são bloqueados por CORS
-   nesse cenário. */
+   → layers → controls → export → main. Scripts clássicos de propósito:
+   o app abre por file:// sem servidor, e ES modules são bloqueados por
+   CORS nesse cenário. */
 'use strict';
 
 window.App = {
@@ -17,26 +17,42 @@ window.App = {
   $: id => document.getElementById(id),
 };
 
-/* Valores iniciais — única fonte de verdade: o state nasce daqui e o
-   reset (controls.js) volta pra cá. */
+/* Valores iniciais escalares — única fonte de verdade: o state nasce
+   daqui e o reset (controls.js) volta pra cá. */
 App.DEFAULTS = {
-  tokenImg:    null,    // HTMLImageElement
-  frameImg:    null,    // HTMLImageElement
-  frameColor:  null,    // null = cores originais do PNG
-  frameHueImg: null,    // cache do canvas recolorido (sombreado preservado)
-  clipShape:   'circle',
-  exportSize:  256,
-
-  imgX: 0, imgY: 0, imgScale: 1.0,
-
-  cropRadius:  0.42,    // fração do meio-raio do workspace
-  frameRadius: 1.0,
-
+  clipShape:  'circle',
+  exportSize: 256,
+  cropRadius: 0.42,     // fração do meio-raio do workspace
   bgColor:   '#232327',
   bgOpacity: 1,
 };
 
-App.state = Object.assign({}, App.DEFAULTS);
+/* Camadas: cada imagem do token é uma camada com posição, escala e
+   recolor próprios. kind 'token' = personagem (clipado pelo recorte,
+   com o fundo atrás), 'frame' = borda, 'generic' = camadas novas
+   criadas no painel. A ordem do array é a ordem de desenho: token no
+   fundo, borda por cima, camadas novas por cima de tudo. */
+let layerSeq = 0;
+App.novaCamada = (kind, name) => ({
+  id:     ++layerSeq,
+  kind,                   // 'token' | 'frame' | 'generic'
+  name,                   // rótulo no painel
+  img:    null,           // HTMLImageElement
+  x: 0, y: 0,             // deslocamento do centro (px do workspace)
+  scale:  1,              // multiplicador sobre o ajuste inicial
+  color:  null,           // hex de recolorir; null = cores originais
+  hueImg: null,           // cache do canvas recolorido (sombreado preservado)
+});
+
+App.camadasIniciais = () => [
+  App.novaCamada('token', 'Personagem'),
+  App.novaCamada('frame', 'Borda'),
+];
+
+App.state = Object.assign(
+  { layers: App.camadasIniciais(), selected: 0 },
+  App.DEFAULTS,
+);
 
 /* Canvas do workspace: o principal (token renderizado) e o de
    interação por cima (contornos, handle). Mesma resolução WS×WS. */
