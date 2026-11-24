@@ -555,12 +555,15 @@ document.getElementById('workspace').addEventListener('drop', e => {
 
 function updatePreviews() {
   if (!state.tokenImg) return;
+  // prev-64/prev-32 estão comentados no HTML; o guard pula quem não existe
+  // (descomentar o HTML reativa os minis sem mexer aqui)
   [
-    { id: 'preview', size: 160 },
+    { id: 'preview', size: 256 },
     { id: 'prev-64', size: 64  },
     { id: 'prev-32', size: 32  },
   ].forEach(({ id, size }) => {
-    renderToken(document.getElementById(id).getContext('2d'), size);
+    const c = document.getElementById(id);
+    if (c) renderToken(c.getContext('2d'), size);
   });
 }
 
@@ -617,8 +620,9 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   document.getElementById('drop-hint').classList.remove('hidden');
   ctx.clearRect(0, 0, WS, WS);
   octx.clearRect(0, 0, WS, WS);
-  [{ id:'preview',size:160},{id:'prev-64',size:64},{id:'prev-32',size:32}]
-    .forEach(({id,size}) => document.getElementById(id).getContext('2d').clearRect(0,0,size,size));
+  [{ id:'preview',size:256},{id:'prev-64',size:64},{id:'prev-32',size:32}]
+    .forEach(({id,size}) => { const c = document.getElementById(id);
+                              if (c) c.getContext('2d').clearRect(0,0,size,size); });
 });
 
 redraw();

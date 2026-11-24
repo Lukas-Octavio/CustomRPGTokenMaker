@@ -109,6 +109,21 @@
   </div>
 
   <div id="right-panel">
+    <p class="preview-label">Preview</p>
+    <canvas id="preview" width="256" height="256"></canvas>
+    <!-- mini-previews 64/32px desativados por enquanto; o script pula quem não
+         existe, basta descomentar este bloco para reativá-los
+    <div class="preview-sizes">
+      <div class="preview-size-row">
+        <canvas class="mini-preview" id="prev-64" width="64" height="64"></canvas>
+        <span class="mini-label">64 px</span>
+      </div>
+      <div class="preview-size-row">
+        <canvas class="mini-preview" id="prev-32" width="32" height="32"></canvas>
+        <span class="mini-label">32 px</span>
+      </div>
+    </div>
+    -->
     <div class="upload-zone" id="zone-token">
       <input type="file" id="tokenImage" accept="image/*">
       <div class="upload-icon">
@@ -126,18 +141,6 @@
       <span class="upload-label">Borda / Frame</span>
       <span class="upload-sub">PNG com transparência</span>
       <img class="upload-thumb" id="thumb-frame">
-    </div>
-    <p class="preview-label">Preview</p>
-    <canvas id="preview" width="160" height="160"></canvas>
-    <div class="preview-sizes">
-      <div class="preview-size-row">
-        <canvas class="mini-preview" id="prev-64" width="64" height="64"></canvas>
-        <span class="mini-label">64 px</span>
-      </div>
-      <div class="preview-size-row">
-        <canvas class="mini-preview" id="prev-32" width="32" height="32"></canvas>
-        <span class="mini-label">32 px</span>
-      </div>
     </div>
     <div id="right-footer">
       <div class="divider"></div>

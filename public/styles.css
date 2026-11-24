@@ -276,7 +276,7 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 }
 
 #right-panel {
-  width: 192px;
+  width: 286px;   /* preview 256 + 2 de borda + 28 de padding */
   background: var(--bg-panel);
   border-left: 1px solid var(--border);
   display: flex; flex-direction: column;
