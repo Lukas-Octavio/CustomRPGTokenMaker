@@ -2,8 +2,11 @@
    Borda) tracejados e compactos no topo, separados por um divisor das
    camadas livres; lista scrollável com miniatura, nome, selo "fixa" e
    seleção; botão de nova camada; remoção de imagem; recolorir e
-   opacidade da camada selecionada. A ordem da lista é a ordem de
-   desenho — Personagem no topo é o fundo do token, a Borda vem por
+   opacidade da camada selecionada. O tamanho do recorte mora aqui:
+   a linha aparece quando a camada do personagem está selecionada, e a
+   borda ganha seu slider de dimensão (limitado ao tamanho do canvas),
+   ambos junto do recolorir e da opacidade. A ordem da lista é a ordem
+   de desenho — Personagem no topo é o fundo do token, a Borda vem por
    cima e camadas novas por cima de tudo. Clicar numa camada a
    seleciona: arrasto/zoom no canvas e o recolorir agem sobre ela. */
 (() => {
@@ -53,6 +56,48 @@ function sincronizarOpacidade() {
   $('val-layer-opacity').textContent = pct + '%';
   $('row-layer-opacity').classList.toggle('off', !(layer && layer.img));
 }
+
+/* slider de dimensão da borda: % do canvas ocupado pela maior dimensão
+   dela — o ajuste inicial da borda é exatamente o canvas inteiro, então
+   100% = tamanho do canvas (o limite do app original). A roda pode
+   passar de 100%; o slider para no máximo */
+function sincronizarTamanhoBorda(layer) {
+  const pct = Math.max(20, Math.min(100, Math.round(layer.scale * 100)));
+  $('ctrl-frame-size').value = pct;
+  $('val-frame-size').textContent = pct + '%';
+}
+
+/* controles que só existem na camada certa: o tamanho do recorte
+   acompanha a camada do personagem e o tamanho da borda a camada da
+   borda — clicar na camada certa faz o slider aparecer junto do
+   recolorir e da opacidade; sem imagem a linha só desliga (esmaece) */
+function sincronizarControlesCamada() {
+  const layer = camadaSelecionada();
+  const token = layer && layer.kind === 'token';
+  const frame = layer && layer.kind === 'frame';
+  $('row-crop-size').classList.toggle('hidden', !token);
+  $('row-crop-size').classList.toggle('off', !(token && layer.img));
+  $('row-frame-size').classList.toggle('hidden', !frame);
+  $('row-frame-size').classList.toggle('off', !(frame && layer.img));
+  if (token) {                            // o handle do canvas pode ter
+    const pct = Math.round(state.cropRadius * 100);   // mexido no recorte
+    $('ctrl-crop-size').value = pct;
+    $('val-crop-size').textContent = pct + '%';
+  }
+  if (frame) sincronizarTamanhoBorda(layer);
+}
+
+/* a roda do canvas muda a escala da camada selecionada: o painel
+   acompanha — o "%" da linha e, na borda, o slider de tamanho */
+function sincronizarEscala() {
+  const layer = camadaSelecionada();
+  if (!layer || !layer.img) return;
+  const sub = document.querySelector(
+    '.layer-item[data-idx="' + state.selected + '"] .layer-sub');
+  if (sub) sub.textContent = Math.round(layer.scale * 100) + '%';
+  if (layer.kind === 'frame') sincronizarTamanhoBorda(layer);
+}
+App.sincronizarEscala = sincronizarEscala;   // interactions.js usa na roda
 
 /* reconstrói a lista (poucas camadas: re-render total é simples e
    sempre consistente). Slots fixos ganham classe própria, selo e o
@@ -134,6 +179,7 @@ function renderCamadas() {
   }
   sincronizarRecolor();
   sincronizarOpacidade();
+  sincronizarControlesCamada();
 }
 App.renderCamadas = renderCamadas;
 
@@ -223,8 +269,20 @@ App.inits.push(() => {
     App.redraw();
   });
 
-  // valor clicável/digitável, como os demais control-value do painel
+  // dimensão da borda (camada da borda selecionada): % do canvas que a
+  // maior dimensão dela ocupa; 100% = borda do tamanho do canvas
+  $('ctrl-frame-size').addEventListener('input', function () {
+    $('val-frame-size').textContent = this.value + '%';
+    const layer = camadaSelecionada();
+    if (!layer || layer.kind !== 'frame' || !layer.img) return;
+    layer.scale = parseInt(this.value) / 100;
+    sincronizarEscala();     // o "%" da linha acompanha o novo tamanho
+    App.redraw();
+  });
+
+  // valores clicáveis/digitáveis, como os demais control-value do painel
   App.bindEditableValue('val-layer-opacity', 'ctrl-layer-opacity');
+  App.bindEditableValue('val-frame-size',    'ctrl-frame-size');
 
   renderCamadas();
 });

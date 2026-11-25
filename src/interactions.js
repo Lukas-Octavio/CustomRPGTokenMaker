@@ -118,6 +118,7 @@ App.inits.push(() => {
     const alvo = camadaAtiva();
     if (!alvo) return;
     alvo.scale = Math.max(0.2, Math.min(5, alvo.scale - e.deltaY * 0.001));
+    App.sincronizarEscala();   // painel acompanha: sub da linha e slider da borda
     App.redraw();
   }, { passive: false });
 });

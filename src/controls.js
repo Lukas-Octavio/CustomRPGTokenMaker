@@ -1,7 +1,9 @@
-/* Controles do painel esquerdo + reset: slider de recorte, formatos,
-   cor de fundo, valores clicáveis e tamanho de export. (O recolorir
-   e o tamanho por camada vivem em layers.js / interactions.js.)
-   Escreve em App.state e pede repaint via App.redraw. */
+/* Controles do painel esquerdo + reset: formatos, cor de fundo,
+   valores clicáveis e tamanho de export. O slider de recorte segue
+   aqui (escreve em state.cropRadius) mesmo morando agora na seção
+   Camadas — layers.js liga/desliga a linha por camada, junto do
+   recolorir, da opacidade e do tamanho da borda. Escreve em
+   App.state e pede repaint via App.redraw. */
 (() => {
 'use strict';
 
@@ -90,6 +92,8 @@ function resetar() {
   const opPct   = Math.round(state.bgOpacity * 100);
   $('ctrl-crop-size').value = cropPct;
   $('val-crop-size').textContent = cropPct + '%';
+  $('ctrl-frame-size').value = 100;          // borda volta ao tamanho do canvas
+  $('val-frame-size').textContent = '100%';
   $('ctrl-bg-color').value = state.bgColor;
   $('preview-bg-color').style.background = state.bgColor;
   $('ctrl-bg-opacity').value = opPct;

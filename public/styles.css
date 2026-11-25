@@ -266,6 +266,18 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 /* slider de opacidade desligado (camada sem imagem) */
 .control-row.off { opacity: 0.35; pointer-events: none; }
 
+/* linha que não existe na camada selecionada (recorte é do personagem,
+   tamanho é da borda) sai da tela em vez de esmaecer */
+.control-row.hidden { display: none; }
+
+/* bloco de controles da camada selecionada: recorte (personagem) e
+   tamanho (borda) aparecem só nas camadas certas; recolorir e opacidade
+   ficam sempre — o bloco substitui as margens inline que as linhas
+   tinham soltas na seção */
+#layer-controls { margin-top: 10px; }
+#layer-controls .control-row { margin-bottom: 6px; }
+#layer-controls .control-row:last-child { margin-bottom: 0; }
+
 /* painel de camadas: área com fundo próprio (inset escuro, mais fundo
    que o painel), slots fixos tracejados e compactos no topo separados
    por um divisor das camadas livres embaixo, miniatura com xadrez de
