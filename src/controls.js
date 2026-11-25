@@ -1,9 +1,9 @@
-/* Controles do painel esquerdo + reset: formatos, cor de fundo,
-   valores clicáveis e tamanho de export. O slider de recorte segue
-   aqui (escreve em state.cropRadius) mesmo morando agora na seção
-   Camadas — layers.js liga/desliga a linha por camada, junto do
-   recolorir, da opacidade e do tamanho da borda. Escreve em
-   App.state e pede repaint via App.redraw. */
+/* Controles do painel esquerdo + reset: cor de fundo, valores
+   clicáveis e tamanho de export. O slider de recorte e o grid de
+   formatos seguem aqui (escrevem em state.cropRadius/state.clipShape)
+   mesmo morando agora nos controles da camada — layers.js liga/desliga
+   por camada, junto do recolorir, da opacidade e do tamanho da borda.
+   Escreve em App.state e pede repaint via App.redraw. */
 (() => {
 'use strict';
 

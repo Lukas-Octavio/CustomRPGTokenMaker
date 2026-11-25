@@ -5,10 +5,13 @@
    opacidade da camada selecionada. O tamanho do recorte mora aqui:
    a linha aparece quando a camada do personagem está selecionada, e a
    borda ganha seu slider de dimensão (limitado ao tamanho do canvas),
-   ambos junto do recolorir e da opacidade. A ordem da lista é a ordem
-   de desenho — Personagem no topo é o fundo do token, a Borda vem por
-   cima e camadas novas por cima de tudo. Clicar numa camada a
-   seleciona: arrasto/zoom no canvas e o recolorir agem sobre ela. */
+   ambos junto do recolorir e da opacidade. A zona do recorte (grid de
+   formatos) também mora aqui, ligada à camada do personagem; lista e
+   controles compartilham a mesma caixa e o cabeçalho dos controles
+   nomeia a camada selecionada. A ordem da lista é a ordem de desenho —
+   Personagem no topo é o fundo do token, a Borda vem por cima e
+   camadas novas por cima de tudo. Clicar numa camada a seleciona:
+   arrasto/zoom no canvas e o recolorir agem sobre ela. */
 (() => {
 'use strict';
 
@@ -67,18 +70,25 @@ function sincronizarTamanhoBorda(layer) {
   $('val-frame-size').textContent = pct + '%';
 }
 
-/* controles que só existem na camada certa: o tamanho do recorte
-   acompanha a camada do personagem e o tamanho da borda a camada da
-   borda — clicar na camada certa faz o slider aparecer junto do
-   recolorir e da opacidade; sem imagem a linha só desliga (esmaece) */
+/* controles que só existem na camada certa: a zona e o tamanho do
+   recorte acompanham a camada do personagem e o tamanho da borda a
+   camada da borda — clicar na camada certa faz o slider e o grid de
+   formas aparecerem junto do recolorir e da opacidade; sem imagem a
+   linha/grid só desliga (esmaece). O cabeçalho do bloco nomeia a
+   camada selecionada, ecoando a linha acesa da lista */
 function sincronizarControlesCamada() {
   const layer = camadaSelecionada();
   const token = layer && layer.kind === 'token';
   const frame = layer && layer.kind === 'frame';
   $('row-crop-size').classList.toggle('hidden', !token);
   $('row-crop-size').classList.toggle('off', !(token && layer.img));
+  $('row-crop-shape').classList.toggle('hidden', !token);
+  $('row-crop-shape').classList.toggle('off', !(token && layer.img));
   $('row-frame-size').classList.toggle('hidden', !frame);
   $('row-frame-size').classList.toggle('off', !(frame && layer.img));
+  const nome = $('sel-layer-name');
+  nome.textContent = layer ? layer.name : '—';
+  nome.title = layer ? layer.name : '';
   if (token) {                            // o handle do canvas pode ter
     const pct = Math.round(state.cropRadius * 100);   // mexido no recorte
     $('ctrl-crop-size').value = pct;

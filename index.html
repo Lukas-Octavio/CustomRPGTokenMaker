@@ -22,24 +22,6 @@
   <div id="left-panel">
 
     <div class="panel-section">
-      <p class="section-title">Formato do Recorte</p>
-      <div class="shape-grid">
-        <div class="shape-btn active" data-clip="circle" title="Círculo">
-          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
-        </div>
-        <div class="shape-btn" data-clip="square" title="Quadrado">
-          <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/></svg>
-        </div>
-        <div class="shape-btn" data-clip="hexagon" title="Hexágono">
-          <svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>
-        </div>
-        <div class="shape-btn" data-clip="none" title="Sem recorte">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
-        </div>
-      </div>
-    </div>
-
-    <div class="panel-section">
       <p class="section-title">Fundo</p>
       <div class="color-row">
         <div class="color-swatch">
@@ -57,41 +39,69 @@
 
     <div class="panel-section" id="section-layers">
       <p class="section-title">Camadas</p>
-      <div id="layers-list"></div>
+      <!-- lista e controles da camada selecionada numa caixa só: o bloco
+           logo abaixo das camadas edita a camada selecionada, e o
+           cabeçalho dele repete o nome da camada pra amarrar os dois -->
+      <div id="layers-box">
+        <div id="layers-list"></div>
+        <div id="layer-controls">
+          <div class="controls-head">
+            <span class="controls-head-label">Camada selecionada</span>
+            <span class="controls-head-name" id="sel-layer-name">Personagem</span>
+          </div>
+          <!-- zona do recorte: mora nos controles da camada do personagem
+               (layers.js liga/desliga, como as linhas de baixo) -->
+          <div id="row-crop-shape">
+            <p class="controls-sub">Formato do recorte</p>
+            <div class="shape-grid">
+              <div class="shape-btn active" data-clip="circle" title="Círculo">
+                <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>
+              </div>
+              <div class="shape-btn" data-clip="square" title="Quadrado">
+                <svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="3"/></svg>
+              </div>
+              <div class="shape-btn" data-clip="hexagon" title="Hexágono">
+                <svg viewBox="0 0 24 24"><polygon points="12,2 21,7 21,17 12,22 3,17 3,7"/></svg>
+              </div>
+              <div class="shape-btn" data-clip="none" title="Sem recorte">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20"/><line x1="2" y1="2" x2="22" y2="22"/></svg>
+              </div>
+            </div>
+          </div>
+          <!-- tamanho do recorte na camada do personagem e tamanho da
+               borda na camada da borda, junto do recolorir e da opacidade
+               (layers.js liga/desliga as linhas) -->
+          <div class="control-row" id="row-crop-size">
+            <span class="control-label">Recorte</span>
+            <input type="range" id="ctrl-crop-size" min="5" max="99" value="42" step="1">
+            <span class="control-value" id="val-crop-size">42%</span>
+          </div>
+          <div class="control-row" id="row-frame-size">
+            <span class="control-label">Tamanho</span>
+            <input type="range" id="ctrl-frame-size" min="20" max="100" value="100" step="1">
+            <span class="control-value" id="val-frame-size">100%</span>
+          </div>
+          <div class="control-row" id="row-recolor">
+            <label class="check-toggle">
+              <input type="checkbox" id="ctrl-frame-hue">
+              <span>Recolorir</span>
+            </label>
+            <div class="color-swatch off" id="swatch-frame-color" title="Cor da camada selecionada">
+              <div class="color-swatch-preview" id="preview-frame-color" style="background:#d4af37;"></div>
+              <input type="color" id="ctrl-frame-color" value="#d4af37">
+            </div>
+          </div>
+          <div class="control-row" id="row-layer-opacity">
+            <span class="control-label">Opacidade</span>
+            <input type="range" id="ctrl-layer-opacity" min="0" max="100" value="100" step="1">
+            <span class="control-value" id="val-layer-opacity">100%</span>
+          </div>
+        </div>
+      </div>
       <button type="button" class="btn btn-secondary btn-full" id="btn-add-layer">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
         Nova camada
       </button>
-      <!-- controles da camada selecionada: o recorte aparece na camada do
-           personagem e o tamanho da borda na camada da borda, junto do
-           recolorir e da opacidade (layers.js liga/desliga as linhas) -->
-      <div id="layer-controls">
-        <div class="control-row" id="row-crop-size">
-          <span class="control-label">Recorte</span>
-          <input type="range" id="ctrl-crop-size" min="5" max="99" value="42" step="1">
-          <span class="control-value" id="val-crop-size">42%</span>
-        </div>
-        <div class="control-row" id="row-frame-size">
-          <span class="control-label">Tamanho</span>
-          <input type="range" id="ctrl-frame-size" min="20" max="100" value="100" step="1">
-          <span class="control-value" id="val-frame-size">100%</span>
-        </div>
-        <div class="control-row" id="row-recolor">
-          <label class="check-toggle">
-            <input type="checkbox" id="ctrl-frame-hue">
-            <span>Recolorir</span>
-          </label>
-          <div class="color-swatch off" id="swatch-frame-color" title="Cor da camada selecionada">
-            <div class="color-swatch-preview" id="preview-frame-color" style="background:#d4af37;"></div>
-            <input type="color" id="ctrl-frame-color" value="#d4af37">
-          </div>
-        </div>
-        <div class="control-row" id="row-layer-opacity">
-          <span class="control-label">Opacidade</span>
-          <input type="range" id="ctrl-layer-opacity" min="0" max="100" value="100" step="1">
-          <span class="control-value" id="val-layer-opacity">100%</span>
-        </div>
-      </div>
       <!-- hint-text desativado por enquanto (vamos usar ele depois);
            basta descomentar o <p> pra reativar
       <p class="hint-text">Clique numa camada pra editá-la no canvas. O<br>handle verde também muda o recorte. As fixas<br>(tracejadas): Personagem se move dentro do<br>recorte, Borda fica centrada e só escala</p>

@@ -259,7 +259,7 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 }
 .shape-btn:hover { border-color: var(--text-dim); color: var(--text); }
 .shape-btn.active { border-color: var(--accent); color: var(--accent-text); }
-.shape-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.shape-btn svg { width: 34px; height: 34px; fill: currentColor; }   /* forma visível ~28px (+70% dos 16.67px) */
 
 .check-toggle {
   display: flex; align-items: center; gap: 7px;
@@ -279,31 +279,64 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
    tamanho é da borda) sai da tela em vez de esmaecer */
 .control-row.hidden { display: none; }
 
-/* bloco de controles da camada selecionada: recorte (personagem) e
-   tamanho (borda) aparecem só nas camadas certas; recolorir e opacidade
-   ficam sempre — o bloco substitui as margens inline que as linhas
-   tinham soltas na seção */
-#layer-controls { margin-top: 10px; }
+/* bloco de controles da camada selecionada: mora dentro da mesma caixa
+   da lista, separado por um traço, com um cabeçalho que nomeia a camada
+   editada (o nome acompanha a seleção) — o bloco lê como parte das
+   camadas, não como uma seção solta do painel */
+#layer-controls {
+  border-top: 1px solid var(--border);
+  padding: 8px 8px 9px;
+}
 #layer-controls .control-row { margin-bottom: 6px; }
 #layer-controls .control-row:last-child { margin-bottom: 0; }
 
-/* painel de camadas: área com fundo próprio (inset escuro, mais fundo
-   que o painel), slots fixos tracejados e compactos no topo separados
-   por um divisor das camadas livres embaixo, miniatura com xadrez de
-   transparência, seleção acesa e botão de remover por linha */
-/* painel de camadas: área com fundo próprio (inset escuro, mais fundo
-   que o painel), slots fixos tracejados e compactos no topo separados
-   por um divisor das camadas livres embaixo, miniatura com xadrez de
-   transparência, seleção acesa e botão de remover por linha */
+/* cabeçalho dos controles: "Camada selecionada" + nome, ecoando a
+   linha acesa da lista */
+.controls-head {
+  display: flex; align-items: baseline; gap: 6px;
+  margin-bottom: 8px;
+  min-width: 0;
+}
+.controls-head-label {
+  font-size: 9px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.4px;
+  color: var(--text-dim);
+  flex-shrink: 0;
+}
+.controls-head-name {
+  font-size: 11px; font-weight: 600;
+  color: var(--accent-text);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  min-width: 0;
+}
+
+/* zona do recorte dentro dos controles: grid de formas com rótulo
+   próprio; some nas camadas que não são o personagem */
+#row-crop-shape { margin-bottom: 6px; }
+#row-crop-shape.hidden { display: none; }
+#row-crop-shape.off { opacity: 0.35; pointer-events: none; }
+.controls-sub {
+  font-size: 10px; color: var(--text-sec);
+  margin-bottom: 6px;
+}
+
+/* painel de camadas: lista e controles compartilham uma caixa com
+   fundo próprio (inset escuro, mais fundo que o painel); slots fixos
+   tracejados e compactos no topo separados por um divisor das camadas
+   livres embaixo, miniatura com xadrez de transparência, seleção acesa
+   e botão de remover por linha */
+#layers-box {
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  margin-bottom: 8px;
+}
 #layers-list {
   display: flex; flex-direction: column; gap: 4px;
   height: 280px; overflow-y: auto;   /* altura fixa: não cresce com
                                         camadas novas — quem passa do
                                         limite fica no scroll */
-  margin-bottom: 8px; padding: 6px;
-  background: var(--bg-inset);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
+  padding: 6px;
 }
 
 .layer-item {
