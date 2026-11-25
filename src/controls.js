@@ -77,6 +77,7 @@ function bindEditableValue(spanId, sliderId) {
     ed.addEventListener('blur', confirmar);    // clicar fora confirma também
   });
 }
+App.bindEditableValue = bindEditableValue;   // layers.js usa na opacidade
 
 /* volta ao estado de fábrica: state, camadas, controles, botões de
    status e canvas. valores derivam de App.DEFAULTS — nada duplicado. */

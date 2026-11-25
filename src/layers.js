@@ -1,9 +1,11 @@
-/* Painel de camadas: lista scrollável com miniatura, nome e seleção,
-   botão de nova camada, remoção de imagem e o recolorir da camada
-   selecionada. A ordem da lista é a ordem de desenho — Personagem no
-   topo é o fundo do token, a Borda vem por cima e camadas novas por
-   cima de tudo. Clicar numa camada a seleciona: arrasto/zoom no canvas
-   e o recolorir agem sobre ela. */
+/* Painel de camadas: área com fundo próprio, slots fixos (Personagem/
+   Borda) tracejados e compactos no topo, separados por um divisor das
+   camadas livres; lista scrollável com miniatura, nome, selo "fixa" e
+   seleção; botão de nova camada; remoção de imagem; recolorir e
+   opacidade da camada selecionada. A ordem da lista é a ordem de
+   desenho — Personagem no topo é o fundo do token, a Borda vem por
+   cima e camadas novas por cima de tudo. Clicar numa camada a
+   seleciona: arrasto/zoom no canvas e o recolorir agem sobre ela. */
 (() => {
 'use strict';
 
@@ -41,14 +43,35 @@ function sincronizarRecolor() {
 App.sincronizarRecolor = sincronizarRecolor;
 App.COR_PADRAO = COR_PADRAO;   // controls.js usa no reset do picker
 
+/* slider de opacidade reflete a camada selecionada; sem imagem o
+   controle desliga (linha esmaecida) — o mesmo padrão do recolorir */
+function sincronizarOpacidade() {
+  const layer = camadaSelecionada();
+  const op    = layer && layer.img ? layer.opacity : 1;
+  const pct   = Math.round(op * 100);
+  $('ctrl-layer-opacity').value = pct;
+  $('val-layer-opacity').textContent = pct + '%';
+  $('row-layer-opacity').classList.toggle('off', !(layer && layer.img));
+}
+
 /* reconstrói a lista (poucas camadas: re-render total é simples e
-   sempre consistente) */
+   sempre consistente). Slots fixos ganham classe própria, selo e o
+   divisor que os separa das camadas livres */
 function renderCamadas() {
   const lista = $('layers-list');
   lista.innerHTML = '';
+  let divisorFeito = false;
   state.layers.forEach((layer, i) => {
+    if (!divisorFeito && layer.kind === 'generic') {
+      const div = document.createElement('div');
+      div.className = 'layers-divider';
+      lista.appendChild(div);
+      divisorFeito = true;
+    }
+
     const row = document.createElement('div');
     row.className = 'layer-item'
+      + (layer.kind === 'generic' ? '' : ' layer-slot')
       + (i === state.selected ? ' selected' : '')
       + (layer.img ? '' : ' empty');
     row.dataset.idx = i;
@@ -72,14 +95,25 @@ function renderCamadas() {
     sub.className = 'layer-sub';
     sub.textContent = layer.img ? Math.round(layer.scale * 100) + '%' : 'vazio';
 
+    row.append(thumb, nome);
+
+    if (layer.kind !== 'generic') {
+      const tag = document.createElement('span');
+      tag.className = 'layer-tag';
+      tag.textContent = 'fixa';
+      tag.title = layer.kind === 'token'
+        ? 'Camada fixa: a imagem vive dentro do recorte'
+        : 'Camada fixa: centrada no token, redimensiona com a roda';
+      row.appendChild(tag);
+    }
+
     const del = document.createElement('button');
     del.type = 'button';
     del.className = 'layer-del';
     del.title = 'Remover imagem';
     del.textContent = '×';
     del.disabled = !layer.img;
-
-    row.append(thumb, nome, sub, del);
+    row.append(sub, del);
 
     row.addEventListener('click', e => {
       if (e.target === del) return;         // o botão cuida do próprio clique
@@ -93,7 +127,13 @@ function renderCamadas() {
 
     lista.appendChild(row);
   });
+  if (!divisorFeito) {                       // só slots: divisor fecha o grupo
+    const div = document.createElement('div');
+    div.className = 'layers-divider';
+    lista.appendChild(div);
+  }
   sincronizarRecolor();
+  sincronizarOpacidade();
 }
 App.renderCamadas = renderCamadas;
 
@@ -113,10 +153,10 @@ function removerCamada(i) {
   if (layer.kind === 'generic') {
     state.layers.splice(i, 1);
   } else {
-    layer.img    = null;
-    layer.hueImg = null;
-    layer.color  = null;
-    layer.x = 0; layer.y = 0; layer.scale = 1;
+    layer.img     = null;
+    layer.hueImg  = null;
+    layer.color   = null;
+    layer.x = 0; layer.y = 0; layer.scale = 1; layer.opacity = 1;
   }
   if (layer.kind === 'token') App.setZoneStatus('zone-token', false);
   if (layer.kind === 'frame') App.setZoneStatus('zone-frame', false);
@@ -172,6 +212,19 @@ App.inits.push(() => {
     const layer = camadaSelecionada();
     if (layer && layer.color) aplicarRecolor(layer);
   });
+
+  // opacidade da camada selecionada: slider atualiza ao vivo — só um
+  // globalAlpha por drawImage, sem cache a reconstruir
+  $('ctrl-layer-opacity').addEventListener('input', function () {
+    $('val-layer-opacity').textContent = this.value + '%';
+    const layer = camadaSelecionada();
+    if (!layer || !layer.img) return;
+    layer.opacity = parseInt(this.value) / 100;
+    App.redraw();
+  });
+
+  // valor clicável/digitável, como os demais control-value do painel
+  App.bindEditableValue('val-layer-opacity', 'ctrl-layer-opacity');
 
   renderCamadas();
 });

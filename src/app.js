@@ -27,11 +27,12 @@ App.DEFAULTS = {
   bgOpacity: 1,
 };
 
-/* Camadas: cada imagem do token é uma camada com posição, escala e
-   recolor próprios. kind 'token' = personagem (clipado pelo recorte,
-   com o fundo atrás), 'frame' = borda, 'generic' = camadas novas
-   criadas no painel. A ordem do array é a ordem de desenho: token no
-   fundo, borda por cima, camadas novas por cima de tudo. */
+/* Camadas: cada imagem do token é uma camada com posição, escala,
+   recolor e opacidade próprios. kind 'token' = personagem (clipado
+   pelo recorte, com o fundo atrás), 'frame' = borda (centrada, só
+   escala — como no app original), 'generic' = camadas novas criadas no
+   painel. A ordem do array é a ordem de desenho: token no fundo, borda
+   por cima, camadas novas por cima de tudo. */
 let layerSeq = 0;
 App.novaCamada = (kind, name) => ({
   id:     ++layerSeq,
@@ -40,6 +41,7 @@ App.novaCamada = (kind, name) => ({
   img:    null,           // HTMLImageElement
   x: 0, y: 0,             // deslocamento do centro (px do workspace)
   scale:  1,              // multiplicador sobre o ajuste inicial
+  opacity: 1,             // alfa da imagem (0–1); o fundo tem o dele
   color:  null,           // hex de recolorir; null = cores originais
   hueImg: null,           // cache do canvas recolorido (sombreado preservado)
 });

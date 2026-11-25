@@ -1,7 +1,9 @@
 /* Interação direta no canvas: arrastar e dar zoom na camada
    SELECIONADA (seleção feita no painel de camadas) e redimensionar o
-   recorte pelo handle verde. Só escreve em App.state e pede repaint
-   via App.redraw. */
+   recorte pelo handle verde. Como no app original: o personagem se
+   move dentro do recorte (centro nunca sai dele), a borda fica
+   centrada e só escala, camadas livres vão a qualquer lugar.
+   Só escreve em App.state e pede repaint via App.redraw. */
 (() => {
 'use strict';
 
@@ -24,6 +26,17 @@ function hitCropHandle(ex, ey) {
 function camadaAtiva() {
   const l = state.layers[state.selected];
   return l && l.img ? l : null;
+}
+
+/* o personagem se move DENTRO do recorte: o centro da imagem é
+   limitado ao círculo dele (o desenho já é clipado no render) */
+function clampAoRecorte(layer) {
+  const cropR = state.cropRadius * WS / 2;
+  const d = Math.hypot(layer.x, layer.y);
+  if (d > cropR && d > 0) {
+    layer.x = layer.x / d * cropR;
+    layer.y = layer.y / d * cropR;
+  }
 }
 
 const drag = {
@@ -49,6 +62,7 @@ App.inits.push(() => {
 
     const alvo = camadaAtiva();
     if (!alvo) return;
+    if (alvo.kind === 'frame') return;   // borda centrada: só a roda escala
     drag.active = true;
     drag.startX = x;
     drag.startY = y;
@@ -78,13 +92,17 @@ App.inits.push(() => {
       if (alvo) {
         alvo.x = drag.origX + (x - drag.startX);
         alvo.y = drag.origY + (y - drag.startY);
+        if (alvo.kind === 'token') clampAoRecorte(alvo);
         App.redraw();
       }
       return;
     }
 
     if (hitCropHandle(x, y)) overlayCanva.style.cursor = 'ew-resize';
-    else overlayCanva.style.cursor = camadaAtiva() ? 'grab' : 'default';
+    else {
+      const alvo = camadaAtiva();
+      overlayCanva.style.cursor = alvo && alvo.kind !== 'frame' ? 'grab' : 'default';
+    }
   });
 
   overlayCanva.addEventListener('mouseup', () => {

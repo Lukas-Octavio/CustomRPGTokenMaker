@@ -82,7 +82,12 @@
           <input type="color" id="ctrl-frame-color" value="#d4af37">
         </div>
       </div>
-      <p class="hint-text">Clique numa camada pra editá-la: arraste e<br>role o mouse no canvas pra mover e escalar</p>
+      <div class="control-row" id="row-layer-opacity" style="margin-top:6px;">
+        <span class="control-label">Opacidade</span>
+        <input type="range" id="ctrl-layer-opacity" min="0" max="100" value="100" step="1">
+        <span class="control-value" id="val-layer-opacity">100%</span>
+      </div>
+      <p class="hint-text">Clique numa camada pra editá-la no canvas. As fixas<br>(tracejadas): Personagem se move dentro do recorte,<br>Borda fica centrada e só escala</p>
       <input type="file" id="newLayerImage" accept="image/*">
     </div>
 

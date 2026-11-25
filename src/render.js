@@ -158,6 +158,7 @@ function desenharPipeline(c, size) {
     c.clip();
     c.fillStyle = hexToRgba(state.bgColor, state.bgOpacity);
     c.fillRect(0, 0, size, size);
+    c.globalAlpha = token.opacity;          // opacidade da IMAGEM; fundo tem a sua
     c.drawImage(token.img, (r.cx - r.w/2)*k, (r.cy - r.h/2)*k, r.w*k, r.h*k);
     c.restore();
   }
@@ -175,8 +176,11 @@ function desenharPipeline(c, size) {
   state.layers.forEach(layer => {
     if (layer.kind === 'token' || !layer.img) return;
     const r = retDaCamada(layer);
+    c.save();
+    c.globalAlpha = layer.opacity;
     c.drawImage(frameSource(layer),
       (r.cx - r.w/2)*k, (r.cy - r.h/2)*k, r.w*k, r.h*k);
+    c.restore();
   });
 }
 
@@ -236,11 +240,17 @@ function drawOverlay() {
   }
 
   // contorno tracejado da camada selecionada: é nela que arrasto e zoom
-  // do canvas agem — seleciona no painel de camadas
+  // do canvas agem — seleciona no painel de camadas. No personagem o
+  // contorno é clipado ao recorte: a imagem vive dentro dele
   const sel = state.layers[state.selected];
   if (sel && sel.img) {
     const r = retDaCamada(sel);
     octx.save();
+    if (sel.kind === 'token') {
+      octx.beginPath();
+      buildClipShape(octx, state.clipShape, state.cropRadius * WS / 2, ccx, ccy);
+      octx.clip();
+    }
     octx.strokeStyle = 'rgba(95,174,100,0.55)';
     octx.lineWidth   = 1.5;
     octx.setLineDash([7, 5]);
