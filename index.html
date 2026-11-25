@@ -92,11 +92,15 @@
           <span class="control-value" id="val-layer-opacity">100%</span>
         </div>
       </div>
+      <!-- hint-text desativado por enquanto (vamos usar ele depois);
+           basta descomentar o <p> pra reativar
       <p class="hint-text">Clique numa camada pra editá-la no canvas. O<br>handle verde também muda o recorte. As fixas<br>(tracejadas): Personagem se move dentro do<br>recorte, Borda fica centrada e só escala</p>
+      -->
       <input type="file" id="newLayerImage" accept="image/*">
     </div>
 
-    <div class="panel-section">
+    <!-- rodapé do painel esquerdo: preso na base, como o right-panel -->
+    <div class="panel-section" id="left-footer">
       <p class="section-title">Exportar como</p>
       <div class="shape-grid">
         <div class="shape-btn active" data-size="256"><span class="size-label">256</span></div>

@@ -65,7 +65,7 @@ body {
 main { display: flex; flex: 1; overflow: hidden; }
 
 #left-panel {
-  width: 240px;
+  width: 286px;   /* mesma largura do painel direito: preview 256 + 28 de padding */
   background: var(--bg-panel);
   border-right: 1px solid var(--border);
   display: flex;
@@ -77,6 +77,15 @@ main { display: flex; flex: 1; overflow: hidden; }
 .panel-section {
   border-bottom: 1px solid var(--border);
   padding: 12px 14px;
+}
+
+/* rodapé do painel esquerdo: "Exportar como" preso na base — mesmo
+   padrão do painel direito (margin-top: auto empurra pra baixo quando
+   sobra espaço; painel cheio demais o rodapé acompanha o scroll) */
+#left-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  border-bottom: none;
 }
 
 .section-title {
@@ -282,9 +291,15 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
    que o painel), slots fixos tracejados e compactos no topo separados
    por um divisor das camadas livres embaixo, miniatura com xadrez de
    transparência, seleção acesa e botão de remover por linha */
+/* painel de camadas: área com fundo próprio (inset escuro, mais fundo
+   que o painel), slots fixos tracejados e compactos no topo separados
+   por um divisor das camadas livres embaixo, miniatura com xadrez de
+   transparência, seleção acesa e botão de remover por linha */
 #layers-list {
   display: flex; flex-direction: column; gap: 4px;
-  max-height: 190px; overflow-y: auto;    /* rola pra baixo quando enche */
+  height: 280px; overflow-y: auto;   /* altura fixa: não cresce com
+                                        camadas novas — quem passa do
+                                        limite fica no scroll */
   margin-bottom: 8px; padding: 6px;
   background: var(--bg-inset);
   border: 1px solid var(--border);
@@ -315,7 +330,7 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 .layer-item.layer-slot.selected { border-color: var(--accent); }
 
 /* selo "fixa" dos slots: texto miúdo sem caixa pra não roubar espaço
-   do nome (painel de 240px) */
+   do nome */
 .layer-tag {
   font-size: 8px; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.25px;
