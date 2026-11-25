@@ -49,18 +49,15 @@ body {
   font-size: 14px;
   font-weight: 700;
   color: var(--text);
-  display: flex;
-  align-items: center;
-  gap: 8px;
 }
 
-.logo-icon {
-  width: 22px; height: 22px;
-  border: 1.5px solid var(--accent);
-  border-radius: 50%;
-  display: flex; align-items: center; justify-content: center;
+/* botão de idioma: compacto, mora na direita do top-bar (o
+   space-between empurra) — por enquanto é só o lugar, a troca de
+   idioma vem depois */
+.btn-idioma {
+  padding: 5px 12px;
+  font-size: 11px;
 }
-.logo-icon svg { width: 11px; height: 11px; fill: var(--accent); }
 
 main { display: flex; flex: 1; overflow: hidden; }
 
@@ -259,7 +256,7 @@ input[type="range"]:active::-moz-range-thumb { background: var(--accent); }
 }
 .shape-btn:hover { border-color: var(--text-dim); color: var(--text); }
 .shape-btn.active { border-color: var(--accent); color: var(--accent-text); }
-.shape-btn svg { width: 34px; height: 34px; fill: currentColor; }   /* forma visível ~28px (+70% dos 16.67px) */
+.shape-btn svg { width: 20px; height: 20px; fill: currentColor; }   /* forma visível ~17px (-40% dos 28px) */
 
 .check-toggle {
   display: flex; align-items: center; gap: 7px;
